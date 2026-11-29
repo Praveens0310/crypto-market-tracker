@@ -47,6 +47,7 @@ Run `tracker.py` once a day (e.g. cron) to build a daily history in
   committed snapshot if the API is unreachable.
 - **Static dashboard** (`docs/index.html`, served via GitHub Pages) — the
   same view, fetching live CoinGecko data directly in the browser.
+  Live: https://praveens0310.github.io/crypto-market-tracker/
 
 ## Honest limits
 
