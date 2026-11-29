@@ -1,0 +1,2 @@
+date,fetched_at,assets_tracked,total_market_cap_usd,total_volume_24h_usd,movers_ge_5pct,mover_symbols,high_turnover_assets,top_gainer,top_loser,btc_price_usd,btc_change_24h_pct
+2026-11-29,2026-11-29T07:46:43+00:00,20,1961040899998,48957609454,1,FIGR_HELOC,1,FIGR_HELOC 5.69%,ZEC -2.6%,59488,-0.4

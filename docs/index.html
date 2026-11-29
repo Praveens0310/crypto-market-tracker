@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Market Tracker — live prices, volume &amp; liquidity</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem auto; max-width: 960px; padding: 0 1rem; color: #111; }
+  h1 { font-size: 1.6rem; } .muted { color: #555; } .up { color: #0a7a2f; } .down { color: #b3261e; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: right; }
+  th:first-child, td:first-child, td:nth-child(2) { text-align: left; }
+  .cards { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 0.7rem 1rem; min-width: 180px; }
+  .card b { font-size: 1.2rem; display: block; }
+</style>
+</head>
+<body>
+<h1>📈 Crypto Market Tracker</h1>
+<p class="muted">Daily prices, trading activity and liquidity for the top 20 crypto assets by market cap — live from the CoinGecko public API. <span id="status">Loading…</span></p>
+<div class="cards" id="cards"></div>
+<h2>Daily summary</h2>
+<p id="summary"></p>
+<h2>Top 20 assets</h2>
+<table>
+  <thead><tr><th>#</th><th>Asset</th><th>Price (USD)</th><th>24h change</th><th>24h volume (USD)</th><th>Market cap (USD)</th><th>Liquidity: 24h vol / mkt cap</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<h2>⚠️ Alerts — big 24h movers (≥ 5%)</h2>
+<p id="alerts"></p>
+<p class="muted">Source: CoinGecko public API (api.coingecko.com). Prices are market data, not investment advice. Liquidity here is a simple proxy — 24h trading volume divided by market cap — not order-book depth.</p>
+<script>
+const fmt = n => n == null ? '—' : n.toLocaleString('en-US', {maximumFractionDigits: 2});
+const fmtInt = n => n == null ? '—' : Math.round(n).toLocaleString('en-US');
+async function load() {
+  const url = 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1&sparkline=false&price_change_percentage=24h';
+  try {
+    const res = await fetch(url);
+    const coins = await res.json();
+    const rows = coins.map(c => ({
+      rank: c.market_cap_rank, name: c.name, symbol: c.symbol.toUpperCase(),
+      price: c.current_price, change: c.price_change_percentage_24h,
+      volume: c.total_volume, mcap: c.market_cap,
+      liq: c.market_cap ? c.total_volume / c.market_cap : null
+    }));
+    const totalMcap = rows.reduce((s, r) => s + (r.mcap || 0), 0);
+    const totalVol = rows.reduce((s, r) => s + (r.volume || 0), 0);
+    const movers = rows.filter(r => r.change != null && Math.abs(r.change) >= 5);
+    const btc = rows.find(r => r.symbol === 'BTC');
+    const gainer = [...rows].sort((a, b) => (b.change ?? -1e9) - (a.change ?? -1e9))[0];
+    const loser = [...rows].sort((a, b) => (a.change ?? 1e9) - (b.change ?? 1e9))[0];
+    const highTurn = rows.filter(r => r.liq != null && r.liq >= 0.10).length;
+    document.getElementById('status').textContent = 'Live data fetched ' + new Date().toUTCString();
+    document.getElementById('cards').innerHTML =
+      `<div class="card">Tracked market cap<b>$${fmtInt(totalMcap)}</b></div>` +
+      `<div class="card">24h trading volume<b>$${fmtInt(totalVol)}</b></div>` +
+      `<div class="card">Big movers (≥5% / 24h)<b>${movers.length}</b></div>` +
+      `<div class="card">BTC price<b>$${fmt(btc ? btc.price : null)}</b></div>`;
+    document.getElementById('summary').textContent =
+      `Top gainer: ${gainer.name} (${gainer.symbol}) ${fmt(gainer.change)}% · Top loser: ${loser.name} (${loser.symbol}) ${fmt(loser.change)}% · High-turnover assets (24h volume ≥10% of market cap): ${highTurn}.`;
+    document.getElementById('rows').innerHTML = rows.map(r =>
+      `<tr><td>${r.rank}</td><td>${r.name} (${r.symbol})</td><td>$${fmt(r.price)}</td>` +
+      `<td class="${r.change >= 0 ? 'up' : 'down'}">${r.change == null ? '—' : fmt(r.change) + '%'}</td>` +
+      `<td>$${fmtInt(r.volume)}</td><td>$${fmtInt(r.mcap)}</td><td>${r.liq == null ? '—' : r.liq.toFixed(4)}</td></tr>`).join('');
+    document.getElementById('alerts').textContent = movers.length
+      ? movers.map(r => `${r.name} (${r.symbol}): ${fmt(r.change)}% in 24h`).join(' · ')
+      : 'No asset moved 5% or more in the last 24h.';
+  } catch (e) {
+    document.getElementById('status').textContent = 'Could not reach the CoinGecko API — please reload. (' + e.message + ')';
+  }
+}
+load();
+</script>
+</body>
+</html>
